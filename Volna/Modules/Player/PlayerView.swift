@@ -2,7 +2,7 @@ import AVKit
 import SnapKit
 import UIKit
 
-final class PlayerView: UIView {
+final class PlayerView: UIView, UIGestureRecognizerDelegate {
     private let artwork: ArtworkView = {
         let view = ArtworkView(cornerRadius: 5)
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -186,6 +186,7 @@ final class PlayerView: UIView {
     var onClose: (() -> Void)?
     var onPlay: (() -> Void)?
     var onPrevious: (() -> Void)?
+    var onSwipeToPrevious: (() -> Void)?
     var onNext: (() -> Void)?
     var onShuffle: (() -> Void)?
     var onRepeat: (() -> Void)?
@@ -206,6 +207,13 @@ final class PlayerView: UIView {
     }
 
     private func setupActions() {
+        for direction in [UISwipeGestureRecognizer.Direction.left, .right] {
+            let swipe = UISwipeGestureRecognizer(target: self, action: #selector(switchTrack))
+            swipe.direction = direction
+            swipe.delegate = self
+            scroll.addGestureRecognizer(swipe)
+        }
+
         close.addAction(UIAction { [weak self] _ in self?.onClose?() }, for: .touchUpInside)
         play.addAction(UIAction { [weak self] _ in self?.onPlay?() }, for: .touchUpInside)
         previous.addAction(UIAction { [weak self] _ in self?.onPrevious?() }, for: .touchUpInside)
@@ -220,6 +228,27 @@ final class PlayerView: UIView {
             guard let self else { return }
             self.onSeek?(Double(self.slider.value))
         }, for: .valueChanged)
+    }
+
+    // Свайп по обложке и названию не должен перехватывать перемотку и кнопки.
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        let point = touch.location(in: scroll)
+        let sliderTop = slider.convert(slider.bounds, to: scroll).minY
+        let favoriteFrame = favorite.convert(favorite.bounds, to: scroll)
+        return point.y < sliderTop && !favoriteFrame.contains(point)
+    }
+
+    func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
+                           shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+        return other === scroll.panGestureRecognizer
+    }
+
+    @objc private func switchTrack(_ swipe: UISwipeGestureRecognizer) {
+        if swipe.direction == .left {
+            onNext?()
+        } else {
+            onSwipeToPrevious?()
+        }
     }
 
     required init?(coder: NSCoder) { nil }

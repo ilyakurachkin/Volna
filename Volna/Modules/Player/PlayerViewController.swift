@@ -33,6 +33,7 @@ final class PlayerViewController: UIViewController {
         screen.onClose = { [weak self] in self?.dismiss(animated: true) }
         screen.onPlay = { [weak self] in self?.player.togglePlayback() }
         screen.onPrevious = { [weak self] in self?.player.previous() }
+        screen.onSwipeToPrevious = { [weak self] in self?.player.previousTrack() }
         screen.onNext = { [weak self] in self?.player.next() }
         screen.onShuffle = { [weak self] in self?.player.toggleShuffle() }
         screen.onRepeat = { [weak self] in self?.player.cycleRepeat() }

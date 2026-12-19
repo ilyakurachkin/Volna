@@ -105,8 +105,11 @@ final class AudioPlayerService {
 
     func previous() {
         if elapsed > 3 { seek(to: 0) }
-        else { advance(-1) }
+        else { previousTrack() }
     }
+
+    // Свайп всегда выбирает соседнюю запись, даже после трёх секунд звучания.
+    func previousTrack() { advance(-1) }
 
     func next() { advance(1) }
 

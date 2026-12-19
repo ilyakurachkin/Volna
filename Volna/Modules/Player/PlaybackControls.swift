@@ -19,6 +19,7 @@ protocol PlaybackControls: MiniPlayerControls {
     var shuffled: Bool { get }
     var repeatMode: RepeatMode { get }
     func previous()
+    func previousTrack()
     func selectQueuedTrack(_ track: Track)
     func toggleShuffle()
     func cycleRepeat()
