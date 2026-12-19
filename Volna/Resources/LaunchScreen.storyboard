@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<document type="com.apple.InterfaceBuilder3.CocoaTouch.Storyboard.XIB" version="3.0" toolsVersion="23094" targetRuntime="iOS.CocoaTouch" propertyAccessControl="none" useAutolayout="YES" launchScreen="YES" useTraitCollections="YES" useSafeAreas="YES" colorMatched="YES" initialViewController="abc-12-def">
+    <device id="retina6_12" orientation="portrait" appearance="dark"/>
+    <dependencies><deployment identifier="iOS"/><plugIn identifier="com.apple.InterfaceBuilder.IBCocoaTouchPlugin" version="23084"/></dependencies>
+    <scenes><scene sceneID="s1A-AA-001"><objects>
+        <viewController id="abc-12-def" sceneMemberID="viewController">
+            <view key="view" contentMode="scaleToFill" id="abc-12-ghi">
+                <rect key="frame" x="0" y="0" width="393" height="852"/>
+                <autoresizingMask key="autoresizingMask" widthSizable="YES" heightSizable="YES"/>
+                <subviews>
+                    <imageView clipsSubviews="YES" userInteractionEnabled="NO" contentMode="scaleAspectFit" image="Wordmark" translatesAutoresizingMaskIntoConstraints="NO" id="abc-12-jkl">
+                        <rect key="frame" x="81.5" y="366" width="230" height="120"/>
+                        <constraints>
+                            <constraint firstAttribute="width" constant="230" id="abc-00-001"/>
+                            <constraint firstAttribute="height" constant="120" id="abc-00-002"/>
+                        </constraints>
+                    </imageView>
+                </subviews>
+                <color key="backgroundColor" white="0" alpha="1" colorSpace="custom" customColorSpace="genericGamma22GrayColorSpace"/>
+                <constraints>
+                    <constraint firstItem="abc-12-jkl" firstAttribute="centerX" secondItem="abc-12-ghi" secondAttribute="centerX" id="abc-00-003"/>
+                    <constraint firstItem="abc-12-jkl" firstAttribute="centerY" secondItem="abc-12-ghi" secondAttribute="centerY" id="abc-00-004"/>
+                </constraints>
+            </view>
+        </viewController>
+        <placeholder placeholderIdentifier="IBFirstResponder" id="abc-12-mno" sceneMemberID="firstResponder"/>
+    </objects></scene></scenes>
+    <resources><image name="Wordmark" width="640" height="320"/></resources>
+</document>

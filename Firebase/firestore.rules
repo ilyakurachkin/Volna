@@ -1,0 +1,39 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+    function isOwner(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+    match /tracks/{id} {
+      allow read: if true;
+    }
+    match /artists/{id} {
+      allow read: if true;
+    }
+    match /users/{uid} {
+      allow get: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['email'])
+        && request.resource.data.email == request.auth.token.email;
+    }
+    match /favorites/{uid} {
+      allow get: if isOwner(uid);
+      allow create, update: if isOwner(uid)
+        && request.resource.data.keys().hasOnly(['trackIDs'])
+        && request.resource.data.trackIDs is list;
+    }
+    match /playlists/{id} {
+      function ownsLibrary() {
+        return signedIn() && id == ('library-' + request.auth.uid);
+      }
+      allow get: if id in ['studio-picks', 'late-night'] || ownsLibrary();
+      allow create, update: if ownsLibrary()
+        && request.resource.data.keys().hasOnly(['owner', 'items'])
+        && request.resource.data.owner == request.auth.uid
+        && request.resource.data.items is list;
+    }
+  }
+}

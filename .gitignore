@@ -1,0 +1,14 @@
+.DS_Store
+xcuserdata/
+*.xcuserstate
+DerivedData/
+node_modules/
+FirebaseConfig.plist
+.env
+serviceAccount*.json
+firebase-debug*.log
+.firebase/
+
+/Tracks/
+
+/Firebase/public/tracks/
