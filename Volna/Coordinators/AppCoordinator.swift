@@ -9,6 +9,9 @@ final class AppCoordinator {
     private let importer = TrackImporter()
     private let tabs: UITabBarController = {
         let controller = UITabBarController()
+        if #available(iOS 26.0, *) {
+            controller.tabBarMinimizeBehavior = .never
+        }
         let appearance = UITabBarAppearance()
         appearance.configureWithOpaqueBackground()
         appearance.backgroundColor = Palette.surface
@@ -114,28 +117,17 @@ final class AppCoordinator {
         })
     }
 
-    func showPlaylist(_ playlist: Playlist, editable: Bool, chooseTracks: Bool = false) {
-        let detail = DetailViewController(title: playlist.displayTitle, model: model, coordinator: self) { [weak self] model in
-            DetailSections.playlist(playlist, editable: editable, catalog: model.catalog,
-                                    playlists: model.library.playlists) { item in self?.showTrackPicker(for: item) }
-        }
+    func showPlaylist(_ playlist: Playlist, editable: Bool) {
+        let screen = TrackPickerViewController(playlist: playlist, editable: editable,
+                                               model: model, coordinator: self)
         if editable {
-            detail.extraTrackAction = { [weak self] track in
+            screen.extraTrackAction = { [weak self] track in
                 UIAction(title: String(localized: "Remove from playlist"), image: UIImage(systemName: "minus.circle")) { _ in
                     self?.model.library.remove(track, from: playlist)
                 }
             }
         }
-        if chooseTracks, let navigation = tabs.selectedViewController as? UINavigationController {
-            navigation.pushViewController(detail, animated: false)
-            showTrackPicker(for: playlist)
-        } else {
-            push(detail)
-        }
-    }
-
-    private func showTrackPicker(for playlist: Playlist) {
-        push(TrackPickerViewController(playlist: playlist, model: model, coordinator: self))
+        push(screen)
     }
 
     private func push(_ viewController: UIViewController) {
@@ -221,7 +213,7 @@ final class AppCoordinator {
 
     private func savePlaylist(named title: String?, including track: Track?) {
         guard let title, let playlist = model.library.createPlaylist(title, including: track) else { return }
-        if track == nil { showPlaylist(playlist, editable: true, chooseTracks: true) }
+        if track == nil { showPlaylist(playlist, editable: true) }
     }
 
     func deletePlaylist(_ playlist: Playlist) {

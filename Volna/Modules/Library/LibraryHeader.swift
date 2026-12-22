@@ -46,6 +46,7 @@ final class LibraryHeader: UIView {
         top.spacing = 8
         let shortcuts = UIStackView(arrangedSubviews: [favorites, downloads, collections])
         shortcuts.spacing = 7
+        shortcuts.distribution = .fillEqually
         [top, shortcuts, playlists, scroll, history].forEach { view in addSubview(view) }
         top.snp.makeConstraints { make in
             make.top.equalToSuperview().offset(6)
@@ -55,7 +56,7 @@ final class LibraryHeader: UIView {
         shortcuts.snp.makeConstraints { make in
             make.top.equalTo(top.snp.bottom).offset(11)
             make.left.equalTo(top)
-            make.right.lessThanOrEqualTo(top)
+            make.right.equalTo(top)
             make.height.equalTo(44)
         }
         playlists.snp.makeConstraints { make in
@@ -91,10 +92,9 @@ final class LibraryHeader: UIView {
             card.snp.makeConstraints { make in make.width.equalTo(scroll.frameLayoutGuide).offset(-36) }
             return
         }
-        let themes: [Genre] = [.thrash, .doom, .brutal, .black, .heavy, .death, .rock, .hardcore]
         for (index, item) in items.enumerated() {
             let count = String(format: String(localized: "Tracks: %d"), item.trackIDs.count)
-            let card = PlaylistPoster(title: item.title, subtitle: count, genre: themes[index % themes.count])
+            let card = PlaylistPoster(title: item.title, subtitle: count, genre: PlaylistPoster.theme(at: index))
             card.addAction(UIAction { _ in open(item) }, for: .touchUpInside)
             cards.addArrangedSubview(card)
             card.snp.makeConstraints { make in make.width.equalTo(162) }
@@ -118,11 +118,13 @@ final class LibraryHeader: UIView {
         config.baseForegroundColor = .white
         config.cornerStyle = .capsule
         config.background.backgroundInsets = NSDirectionalEdgeInsets(top: 5, leading: 0, bottom: 5, trailing: 0)
-        config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 11, bottom: 0, trailing: 11)
+        config.contentInsets = NSDirectionalEdgeInsets(top: 0, leading: 6, bottom: 0, trailing: 6)
         var text = AttributedString(title)
         text.font = UIFont.boldSystemFont(ofSize: 13)
         config.attributedTitle = text
         let button = UIButton(configuration: config)
+        button.titleLabel?.numberOfLines = 1
+        button.titleLabel?.minimumScaleFactor = 0.8
         button.titleLabel?.adjustsFontSizeToFitWidth = true
         return button
     }

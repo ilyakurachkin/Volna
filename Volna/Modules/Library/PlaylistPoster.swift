@@ -2,6 +2,11 @@ import SnapKit
 import UIKit
 
 final class PlaylistPoster: UIButton {
+    static func theme(at index: Int) -> Genre {
+        let themes: [Genre] = [.thrash, .doom, .brutal, .black, .heavy, .death, .rock, .hardcore]
+        return themes[index % themes.count]
+    }
+
     private let artwork: UIImageView = {
         let view = UIImageView()
         view.contentMode = .scaleAspectFill

@@ -45,6 +45,7 @@ final class TrackCell: UITableViewCell {
     private lazy var text: UIStackView = {
         let stack = UIStackView(arrangedSubviews: [titleLabel, subtitleLabel])
         stack.axis = .vertical
+        stack.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         stack.spacing = 3
         return stack
     }()
@@ -105,7 +106,8 @@ final class TrackCell: UITableViewCell {
     func configure(_ track: Track, downloaded: Bool, downloading: Bool, menu: UIMenu,
                    onDownload: @escaping () -> Void) {
         self.onDownload = onDownload
-        downloadButton.isHidden = track.audio.isEmpty && !downloaded
+        downloadButton.isHidden = false
+        downloadButton.alpha = track.audio.isEmpty && !downloaded ? 0 : 1
         downloadButton.isEnabled = !downloaded && !downloading
         var icon = "arrow.down.to.line"
         var action = String(localized: "Download")

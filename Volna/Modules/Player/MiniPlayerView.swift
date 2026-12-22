@@ -5,6 +5,7 @@ final class MiniPlayerView: UIView {
     private let titleLabel: UILabel = {
         let label = UILabel()
         label.numberOfLines = 2
+        label.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         label.font = .preferredFont(forTextStyle: .subheadline)
         label.adjustsFontForContentSizeCategory = true
         label.isAccessibilityElement = false
@@ -62,7 +63,8 @@ final class MiniPlayerView: UIView {
         clipsToBounds = true
         insertSubview(progress, at: 0)
         skip.snp.makeConstraints { make in
-            make.trailing.centerY.equalToSuperview()
+            make.trailing.equalToSuperview().inset(8)
+            make.centerY.equalToSuperview()
             make.size.equalTo(44)
         }
         artwork.snp.makeConstraints { make in

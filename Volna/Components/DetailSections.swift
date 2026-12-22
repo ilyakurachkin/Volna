@@ -49,21 +49,11 @@ enum DetailSections {
         ]
     }
 
-    static func playlist(_ playlist: Playlist, editable: Bool, catalog: Catalog,
-                         playlists: [Playlist], addTracks: @escaping (Playlist) -> Void) -> [MusicSection] {
-        var current: Playlist? = playlist
-        if editable {
-            current = playlists.first { item in item.id == playlist.id }
-        }
-        let tracks = catalog.tracks(for: current?.trackIDs ?? [])
+    static func playlist(_ playlist: Playlist, catalog: Catalog) -> [MusicSection] {
+        let tracks = catalog.tracks(for: playlist.trackIDs)
         var rows = tracks.map(MusicRow.track)
-        if editable, let current {
-            let add = MusicRow.action(String(localized: "Add tracks"), nil, "plus.circle.fill") {
-                addTracks(current)
-            }
-            rows.insert(add, at: 0)
-        } else if rows.isEmpty {
-            rows = [.notice(String(localized: "No tracks in the catalog yet"))]
+        if rows.isEmpty {
+            rows.append(.notice(String(localized: "No tracks in the catalog yet")))
         }
         return [MusicSection(title: nil, rows: rows)]
     }
