@@ -3,7 +3,9 @@ import UIKit
 
 final class MusicListView: UIView {
     let table: UITableView = {
-        let tableView = UITableView(frame: .zero, style: .insetGrouped)
+        let tableView = MusicTableView(frame: .zero, style: .insetGrouped)
+        tableView.showsVerticalScrollIndicator = false
+        tableView.separatorStyle = .none
         tableView.backgroundColor = Palette.background
         tableView.rowHeight = UITableView.automaticDimension
         tableView.estimatedRowHeight = 62
@@ -23,4 +25,12 @@ final class MusicListView: UIView {
     }
 
     required init?(coder: NSCoder) { nil }
+}
+
+// При движении пальца прокрутка отменяет нажатие на кнопку.
+private final class MusicTableView: UITableView {
+    override func touchesShouldCancel(in view: UIView) -> Bool {
+        if view is UIButton || view is ReleaseCard { return true }
+        return super.touchesShouldCancel(in: view)
+    }
 }

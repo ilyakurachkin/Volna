@@ -62,7 +62,7 @@ final class VinylView: UIView {
         let edge = radius * 0.66
         context.setFillColor(UIColor.black.cgColor)
         context.fillEllipse(in: bounds.insetBy(dx: edge - 6, dy: edge - 6))
-        context.setFillColor(StylePickerView.lime.cgColor)
+        context.setFillColor(OnboardingView.lime.cgColor)
         context.fillEllipse(in: bounds.insetBy(dx: edge, dy: edge))
         context.setFillColor(UIColor.black.cgColor)
         context.fillEllipse(in: bounds.insetBy(dx: radius - 4, dy: radius - 4))

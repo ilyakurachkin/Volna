@@ -13,6 +13,10 @@ struct SearchViewModel {
         catalog.suggestions(query).filter { value in value.caseInsensitiveCompare(query) != .orderedSame }
     }
 
+    func tracks(in genre: String) -> [Track] {
+        catalog.releases.filter { track in track.genreName == genre }
+    }
+
     var tracks: [Track] { catalog.search(query) }
     var bands: [Artist] { catalog.matchingBands(query) }
     var albums: [Album] { catalog.matchingAlbums(query) }

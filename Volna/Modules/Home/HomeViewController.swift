@@ -1,9 +1,17 @@
+import Combine
 import UIKit
 
 final class HomeViewController: MusicListViewController {
-    private let refresh: UIRefreshControl = {
-        UIRefreshControl()
-    }()
+    private let player: PlaybackControls
+    private var playbackSubscription: AnyCancellable?
+    private var progressSubscription: AnyCancellable?
+    private var selection = 0
+    private var queue: [Track] = []
+    private var releases: [Track] = []
+    private var browsing: Track?
+    private var lastPlayerID: String?
+
+    private var featured: Track? { browsing ?? player.current ?? queue.first }
 
     private let wave: WaveHeader = {
         WaveHeader()
@@ -21,25 +29,65 @@ final class HomeViewController: MusicListViewController {
 
     override func viewDidLayoutSubviews() {
         super.viewDidLayoutSubviews()
-        let size = CGSize(width: tableView.bounds.width, height: min(755, max(604, view.bounds.height * 0.79)))
-        if wave.frame.size != size {
+        let safe = view.safeAreaInsets
+        let width = tableView.bounds.width
+        // При пустом каталоге оставляем место для входа или сообщения об ошибке.
+        let noticeHeight: CGFloat = sections.isEmpty ? 0 : 132
+        let height = max(0, tableView.bounds.height - safe.bottom - noticeHeight)
+        wave.fit(width: width, availableHeight: height - safe.top, top: safe.top)
+        let size = CGSize(width: width, height: height)
+        if wave.frame.size != size || tableView.tableHeaderView == nil {
             wave.frame = CGRect(origin: .zero, size: size)
             tableView.tableHeaderView = wave
         }
-        let top = tableView.contentInset.top - tableView.adjustedContentInset.top
-        if tableView.contentInset.top != top { tableView.contentInset.top = top }
     }
 
     func configureWave(for genre: Genre) {
-        wave.configure(for: genre)
+        selection = HomeViewModel.waveGenres.firstIndex(of: genre) ?? 0
+        if isViewLoaded { reload() }
     }
 
     override func reload() {
-        wave.display(model.catalog.releases)
+        releases = model.catalog.releases
+        queue = HomeViewModel.waveQueue(releases, selection: selection)
+        if let browsing { self.browsing = releases.first { track in track.id == browsing.id } }
+        updatePlayer()
         super.reload()
+        view.setNeedsLayout()
     }
 
-    init(model: MusicViewModel, coordinator: AppCoordinator) {
+    private func updatePlayer() {
+        if player.current?.id != lastPlayerID || player.isPlaying {
+            browsing = nil
+            lastPlayerID = player.current?.id
+        }
+        let track = featured
+        wave.display(HomeViewModel.releases(releases, movingToEnd: track))
+        wave.show(track, tracks: releases, playing: player.isPlaying, liked: track.map(model.isFavorite) ?? false)
+        updateProgress(player.elapsed)
+    }
+
+    private func updateProgress(_ elapsed: Double) {
+        let isCurrent = featured?.id == player.current?.id
+        wave.displayProgress(isCurrent ? elapsed : 0, duration: player.duration)
+    }
+
+    private func browse(_ track: Track) {
+        if player.isPlaying {
+            coordinator.playWave(queueStarting(with: track))
+        } else {
+            browsing = track
+            updatePlayer()
+        }
+    }
+
+    private func queueStarting(with track: Track) -> [Track] {
+        guard let index = queue.firstIndex(where: { item in item.id == track.id }) else { return [track] }
+        return Array(queue[index...]) + Array(queue[..<index])
+    }
+
+    init(model: MusicViewModel, coordinator: AppCoordinator, player: PlaybackControls) {
+        self.player = player
         super.init(title: String(localized: "VOLNA"), model: model, coordinator: coordinator)
     }
 
@@ -47,25 +95,66 @@ final class HomeViewController: MusicListViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        tableView.delaysContentTouches = false
-        wave.onStyleChange = { [weak self] queue in
-            self?.coordinator.playWave(queue)
-        }
-        wave.onPlay = { [weak self] track, queue in
-            self?.coordinator.play(track, in: queue)
-        }
-        wave.onSearch = { [weak self] in self?.coordinator.openSearch() }
-        wave.onReleases = { [weak self] in
-            guard let self else { return }
-            self.coordinator.show(String(localized: "New releases"), tracks: self.model.catalog.releases)
-        }
-        refresh.addTarget(self, action: #selector(refreshCatalog), for: .valueChanged)
-        tableView.refreshControl = refresh
+        tableView.contentInsetAdjustmentBehavior = .never
+        tableView.isScrollEnabled = false
+        tableView.bounces = false
+        tableView.scrollsToTop = false
+        observePlayer()
+        setupActions()
     }
 
-    @objc private func refreshCatalog() {
-        model.refresh()
-        tableView.refreshControl?.endRefreshing()
+    private func observePlayer() {
+        playbackSubscription = player.changes.sink { [weak self] in self?.updatePlayer() }
+        progressSubscription = player.progress.sink { [weak self] elapsed in
+            self?.updateProgress(elapsed)
+        }
+    }
+
+    // MARK: - Действия на главной
+
+    private func setupActions() {
+        wave.onBrowse = { [weak self] track in self?.browse(track) }
+        wave.onToggle = { [weak self] in self?.togglePlayback() }
+        wave.onOpen = { [weak self] in self?.openPlayer() }
+        wave.onFavorite = { [weak self] in self?.toggleFavorite() }
+        wave.onShuffle = { [weak self] in self?.shuffleQueue() }
+        wave.onPlay = { [weak self] track in self?.playRelease(track) }
+        wave.onSearch = { [weak self] in self?.coordinator.openSearch() }
+    }
+
+    private func togglePlayback() {
+        guard let track = featured else { return }
+        if player.current?.id == track.id {
+            player.togglePlayback()
+        } else {
+            playRelease(track)
+        }
+    }
+
+    private func playRelease(_ track: Track) {
+        coordinator.playWave(queueStarting(with: track))
+    }
+
+    private func openPlayer() {
+        guard let track = featured else { return }
+        if player.current?.id == track.id {
+            coordinator.showPlayer()
+        } else {
+            coordinator.play(track, in: queueStarting(with: track))
+        }
+    }
+
+    private func toggleFavorite() {
+        guard let track = featured else { return }
+        model.toggleFavorite(track)
+    }
+
+    private func shuffleQueue() {
+        let current = featured
+        var mixed = queue.filter { track in track.id != current?.id }
+        mixed.shuffle()
+        if let current { mixed.append(current) }
+        coordinator.playWave(mixed)
     }
 
     override func makeSections() -> [MusicSection] {
@@ -74,25 +163,12 @@ final class HomeViewController: MusicListViewController {
                 let login = MusicRow.action(String(localized: "Sign in to your account"), String(localized: "Access your cloud library"), "person.circle") { [weak self] in
                     self?.coordinator.showAuth()
                 }
-                return [genreSection(), MusicSection(title: nil, rows: [login])]
+                return [MusicSection(title: nil, rows: [login])]
             }
-            guard !model.status.isEmpty else { return [genreSection()] }
-            return [genreSection(), MusicSection(title: nil, rows: [.notice(model.status)])]
+            guard !model.status.isEmpty else { return [] }
+            return [MusicSection(title: nil, rows: [.notice(model.status)])]
         }
 
-        let selections = model.catalog.playlists.map { playlist in
-            MusicRow.action(playlist.displayTitle, playlist.displayDescription, "music.note.list") { [weak self] in
-                self?.coordinator.showPlaylist(playlist, editable: false)
-            }
-        }
-        let home = HomeViewModel(catalog: model.catalog, recent: model.recent)
-        return [
-            genreSection(),
-            trackSection(String(localized: "On repeat"), home.replay, empty: String(localized: "Tracks from the catalog will appear here.")),
-            trackSection(String(localized: "Recently played"), home.history, empty: String(localized: "Play a track to start your listening history.")),
-            trackSection(home.recommendationTitle, home.recommendations),
-            MusicSection(title: String(localized: "Bands"), rows: bandRows(home.bands)),
-            MusicSection(title: String(localized: "Collections"), rows: selections)
-        ]
+        return []
     }
 }

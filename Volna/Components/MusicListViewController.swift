@@ -47,7 +47,11 @@ class MusicListViewController: UIViewController, UITableViewDataSource, UITableV
         switch sections[indexPath.section].rows[indexPath.row] {
         case .track(let track):
             let cell = tableView.dequeue(TrackCell.self, for: indexPath)
-            cell.configure(track, downloaded: model.downloads.offlineIDs.contains(track.id), liked: model.isFavorite(track), menu: trackMenu(track))
+            cell.configure(track, downloaded: model.downloads.offlineIDs.contains(track.id),
+                           downloading: model.downloads.isDownloading(track), menu: trackMenu(track)) { [weak self] in
+                guard let self, !self.model.downloads.offlineIDs.contains(track.id) else { return }
+                self.toggleDownload(track)
+            }
             return cell
         case .custom(let makeCell, _):
             return makeCell(tableView, indexPath)

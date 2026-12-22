@@ -137,16 +137,8 @@
 "From doom metal to brutal death metal" = "From doom metal to brutal death metal";
 "Skip" = "Skip";
 "Next" = "Next";
-"Start listening" = "Start listening";
-"Mute music" = "Mute music";
-"Unmute music" = "Unmute music";
-"FROM ROCK\nTO METAL" = "FROM ROCK\nTO METAL";
-"Eight genres, from the first chords of Home to the blast beats of brutal death metal." = "Eight genres, from the first chords of Home to the blast beats of brutal death metal.";
-"CHOOSE THE\nSTYLE" = "CHOOSE THE\nSTYLE";
-"The speed of thrash, the weight of doom or the raw energy of hardcore?" = "The speed of thrash, the weight of doom or the raw energy of hardcore?";
-"OF YOUR\nLIFE" = "OF YOUR\nLIFE";
-"Which genres do you come back to, day after day?" = "Which genres do you come back to, day after day?";
-
+"What do you listen to?" = "What do you listen to?";
+"Tune my wave" = "Tune my wave";
 "Add tracks" = "Add tracks";
 "Add (%d)" = "Add (%d)";
 "All tracks are already in this playlist." = "All tracks are already in this playlist.";
@@ -161,3 +153,13 @@
 "Doom" = "Doom";
 "Black" = "Black";
 "Your account includes all Pro features." = "Your account includes all Pro features.";
+
+"In this style" = "In this style";
+"Previous genre" = "Previous genre";
+"Next genre" = "Next genre";
+
+"Favorites" = "Favorites";
+
+"My downloads" = "Downloads";
+
+"Recent listens" = "Recently played";

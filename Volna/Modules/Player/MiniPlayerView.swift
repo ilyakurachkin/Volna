@@ -15,14 +15,13 @@ final class MiniPlayerView: UIView {
         ArtworkView(cornerRadius: 8)
     }()
 
-    private let progress: UIProgressView = {
-        let view = UIProgressView(progressViewStyle: .default)
-        view.progressTintColor = Palette.accent
-        view.trackTintColor = .tertiaryLabel
+    private let progress: UIView = {
+        let view = UIView()
+        view.backgroundColor = Palette.accent.withAlphaComponent(0.17)
         view.isUserInteractionEnabled = false
-        view.isAccessibilityElement = false
         return view
     }()
+    private var fraction: CGFloat = 0
 
     private let open: UIButton = {
         UIButton(type: .system)
@@ -60,13 +59,8 @@ final class MiniPlayerView: UIView {
         addSubview(open)
         addSubview(toggle)
         addSubview(skip)
-        addSubview(progress)
-        progress.snp.makeConstraints { make in
-            make.leading.equalTo(titleLabel)
-            make.trailing.equalTo(titleLabel)
-            make.bottom.equalToSuperview().inset(3)
-            make.height.equalTo(2)
-        }
+        clipsToBounds = true
+        insertSubview(progress, at: 0)
         skip.snp.makeConstraints { make in
             make.trailing.centerY.equalToSuperview()
             make.size.equalTo(44)
@@ -102,12 +96,19 @@ final class MiniPlayerView: UIView {
     required init?(coder: NSCoder) { nil }
 
     func displayProgress(_ elapsed: Double, duration: Double) {
-        guard duration > 0 else {
-            progress.progress = 0
-            return
-        }
-        let fraction = elapsed / duration
-        progress.progress = Float(min(1, max(0, fraction)))
+        let value = duration > 0 ? elapsed / duration : 0
+        fraction = value.isFinite ? CGFloat(min(1, max(0, value))) : 0
+        updateFill()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if #available(iOS 26.0, *) { layer.cornerRadius = bounds.height / 2 }
+        updateFill()
+    }
+
+    private func updateFill() {
+        progress.frame = CGRect(x: 0, y: 0, width: bounds.width * fraction, height: bounds.height)
     }
 
     func update(track: Track?, playing: Bool) {

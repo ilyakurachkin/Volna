@@ -3,7 +3,7 @@ import Combine
 import SnapKit
 
 @MainActor
-final class MiniPlayerController {
+final class MiniPlayerController: NSObject, UITabBarControllerDelegate {
     private let tabs: UITabBarController
     private let player: MiniPlayerControls
     private let miniPlayer: MiniPlayerView = { MiniPlayerView() }()
@@ -13,9 +13,11 @@ final class MiniPlayerController {
     init(tabs: UITabBarController, player: MiniPlayerControls) {
         self.tabs = tabs
         self.player = player
+        super.init()
     }
 
     func attach() {
+        tabs.delegate = self
         if #unavailable(iOS 26.0) {
             tabs.view.addSubview(miniPlayer)
             miniPlayer.snp.makeConstraints { make in
@@ -35,20 +37,25 @@ final class MiniPlayerController {
         updateMiniPlayer()
     }
 
-    private func updateMiniPlayer() {
-        miniPlayer.isHidden = player.current == nil
+    func tabBarController(_ tabBarController: UITabBarController, didSelect viewController: UIViewController) {
+        updateMiniPlayer()
+    }
+
+    func updateMiniPlayer() {
+        let visible = tabs.selectedIndex != 0 && player.current != nil
+        miniPlayer.isHidden = !visible
         miniPlayer.update(track: player.current, playing: player.isPlaying)
         miniPlayer.displayProgress(player.elapsed, duration: player.duration)
         if #available(iOS 26.0, *) {
-            if player.current != nil, tabs.bottomAccessory == nil {
+            if visible, tabs.bottomAccessory == nil {
                 tabs.bottomAccessory = UITabAccessory(contentView: miniPlayer)
-            } else if player.current == nil, tabs.bottomAccessory != nil {
+            } else if !visible, tabs.bottomAccessory != nil {
                 tabs.bottomAccessory = nil
             }
         } else {
             tabs.view.bringSubviewToFront(miniPlayer)
-            for navigation in tabs.viewControllers ?? [] {
-                navigation.additionalSafeAreaInsets.bottom = player.current == nil ? 0 : 70
+            for (index, navigation) in (tabs.viewControllers ?? []).enumerated() {
+                navigation.additionalSafeAreaInsets.bottom = index != 0 && player.current != nil ? 70 : 0
             }
         }
     }

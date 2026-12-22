@@ -3,12 +3,8 @@ import SnapKit
 import UIKit
 
 final class PlayerView: UIView, UIGestureRecognizerDelegate {
-    private let artwork: ArtworkView = {
-        let view = ArtworkView(cornerRadius: 5)
-        view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
-        view.setContentCompressionResistancePriority(.defaultLow, for: .vertical)
-        return view
-    }()
+    private let artwork: CoverStrip = { CoverStrip() }()
+    private var queue: [Track] = []
 
     private let titleLabel: UILabel = {
         let label = UILabel()
@@ -113,6 +109,7 @@ final class PlayerView: UIView, UIGestureRecognizerDelegate {
 
     private let scroll: UIScrollView = {
         let scrollView = UIScrollView()
+        scrollView.showsVerticalScrollIndicator = false
         scrollView.alwaysBounceVertical = false
         scrollView.delaysContentTouches = false
         return scrollView
@@ -183,6 +180,7 @@ final class PlayerView: UIView, UIGestureRecognizerDelegate {
 
     // MARK: - События плеера
 
+    var onPullDown: ((UIPanGestureRecognizer) -> Void)?
     var onClose: (() -> Void)?
     var onPlay: (() -> Void)?
     var onPrevious: (() -> Void)?
@@ -207,12 +205,16 @@ final class PlayerView: UIView, UIGestureRecognizerDelegate {
     }
 
     private func setupActions() {
-        for direction in [UISwipeGestureRecognizer.Direction.left, .right] {
-            let swipe = UISwipeGestureRecognizer(target: self, action: #selector(switchTrack))
-            swipe.direction = direction
-            swipe.delegate = self
-            scroll.addGestureRecognizer(swipe)
-        }
+        let pullDown = UIPanGestureRecognizer(target: self, action: #selector(pullPlayer))
+        pullDown.delegate = self
+        pullDown.maximumNumberOfTouches = 1
+        addGestureRecognizer(pullDown)
+        scroll.panGestureRecognizer.require(toFail: pullDown)
+
+        let pan = UIPanGestureRecognizer(target: self, action: #selector(dragCover))
+        pan.delegate = self
+        pan.maximumNumberOfTouches = 1
+        scroll.addGestureRecognizer(pan)
 
         close.addAction(UIAction { [weak self] _ in self?.onClose?() }, for: .touchUpInside)
         play.addAction(UIAction { [weak self] _ in self?.onPlay?() }, for: .touchUpInside)
@@ -232,6 +234,14 @@ final class PlayerView: UIView, UIGestureRecognizerDelegate {
 
     // Свайп по обложке и названию не должен перехватывать перемотку и кнопки.
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
+        if gestureRecognizer.view === self {
+            var target = touch.view
+            while let view = target, view !== self {
+                if view is UIControl || view === slider || view === route { return false }
+                target = view.superview
+            }
+            return true
+        }
         let point = touch.location(in: scroll)
         let sliderTop = slider.convert(slider.bounds, to: scroll).minY
         let favoriteFrame = favorite.convert(favorite.bounds, to: scroll)
@@ -240,14 +250,44 @@ final class PlayerView: UIView, UIGestureRecognizerDelegate {
 
     func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer,
                            shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
-        return other === scroll.panGestureRecognizer
+        return gestureRecognizer.view === scroll && other === scroll.panGestureRecognizer
     }
 
-    @objc private func switchTrack(_ swipe: UISwipeGestureRecognizer) {
-        if swipe.direction == .left {
-            onNext?()
-        } else {
-            onSwipeToPrevious?()
+    override func gestureRecognizerShouldBegin(_ gestureRecognizer: UIGestureRecognizer) -> Bool {
+        guard let pan = gestureRecognizer as? UIPanGestureRecognizer else { return true }
+        let velocity = pan.velocity(in: self)
+        if pan.view === self {
+            let atTop = scroll.contentOffset.y <= -scroll.adjustedContentInset.top + 0.5
+            return atTop && velocity.y > abs(velocity.x)
+        }
+        if pan.view === scroll && pan !== scroll.panGestureRecognizer {
+            return abs(velocity.x) > abs(velocity.y)
+        }
+        return true
+    }
+
+    @objc private func pullPlayer(_ pan: UIPanGestureRecognizer) {
+        onPullDown?(pan)
+    }
+
+    @objc private func dragCover(_ pan: UIPanGestureRecognizer) {
+        let x = pan.translation(in: scroll).x
+        switch pan.state {
+        case .began, .changed:
+            artwork.drag(x)
+        case .ended:
+            let distance = x + pan.velocity(in: scroll).x * 0.12
+            let threshold = artwork.bounds.width * 0.28
+            if distance < -threshold, artwork.hasNext {
+                onNext?()
+            } else if distance > threshold, artwork.hasPrevious {
+                onSwipeToPrevious?()
+            } else {
+                artwork.snapBack()
+            }
+        case .cancelled, .failed:
+            artwork.snapBack()
+        default: break
         }
     }
 
@@ -295,6 +335,7 @@ final class PlayerView: UIView, UIGestureRecognizerDelegate {
     // MARK: - Отображение данных
 
     func displayQueue(_ tracks: [Track], current: Track) {
+        queue = tracks
         let actions = tracks.map { track in
             UIAction(title: track.title, subtitle: track.artist, state: track.id == current.id ? .on : .off) { [weak self] _ in
                 self?.onSelectTrack?(track)
@@ -304,6 +345,7 @@ final class PlayerView: UIView, UIGestureRecognizerDelegate {
     }
 
     func display(track: Track, liked: Bool, playing: Bool, shuffled: Bool, repeatMode: RepeatMode) {
+        artwork.show(track, queue: queue, wrap: repeatMode == .all)
         displayTrack(track)
         displayControls(liked: liked, playing: playing, shuffled: shuffled)
         displayRepeatMode(repeatMode)
@@ -316,9 +358,6 @@ final class PlayerView: UIView, UIGestureRecognizerDelegate {
             let color = Palette.color(track.color)
             glow.colors = [color.withAlphaComponent(0.48).cgColor, UIColor.black.cgColor,
                            color.withAlphaComponent(0.13).cgColor]
-            UIView.transition(with: artwork, duration: 0.28, options: .transitionCrossDissolve) {
-                self.artwork.display(track)
-            }
         }
         titleLabel.text = track.title
         artistLabel.text = track.artist

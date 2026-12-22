@@ -17,7 +17,7 @@ final class AppCoordinator {
         return controller
     }()
 
-    private lazy var home = HomeViewController(model: model, coordinator: self)
+    private lazy var home = HomeViewController(model: model, coordinator: self, player: player)
     private lazy var search = SearchViewController(model: model, coordinator: self)
     private lazy var miniPlayer = MiniPlayerController(tabs: tabs, player: player)
 
@@ -54,9 +54,7 @@ final class AppCoordinator {
 
     private func showIntro() {
         window.tintColor = Palette.accent
-        let onboarding = OnboardingViewController(player: player) { [weak model] in
-            model?.catalog.tracks.first { track in track.id == "mp3-rock" }
-        }
+        let onboarding = OnboardingViewController()
         onboarding.onFinish = { [weak self] genre in
             guard let self else { return }
             self.home.configureWave(for: genre)
@@ -87,6 +85,7 @@ final class AppCoordinator {
 
     func openSearch() {
         tabs.selectedIndex = 1
+        miniPlayer.updateMiniPlayer()
         search.navigationController?.popToRootViewController(animated: false)
         search.focusSearch()
     }
@@ -147,7 +146,12 @@ final class AppCoordinator {
 
     func playWave(_ tracks: [Track]) {
         let playable = tracks.filter(model.canPlay)
-        if let first = playable.first { player.play(first, in: playable) }
+        guard let first = tracks.first else { return }
+        guard model.canPlay(first) else {
+            play(first, in: tracks)
+            return
+        }
+        player.play(first, in: playable)
     }
 
     func play(_ track: Track, in queue: [Track]) {
@@ -179,6 +183,7 @@ final class AppCoordinator {
         guard player.current != nil, !(presenter is PlayerViewController) else { return }
         let controller = PlayerViewController(model: model, player: player)
         controller.modalPresentationStyle = .fullScreen
+        controller.transitioningDelegate = controller
         presenter.present(controller, animated: true)
     }
 

@@ -3,12 +3,11 @@ import SnapKit
 import Lottie
 
 final class WaveTuningView: UIView {
-    var onPlay: (() -> Void)?
 
     private let glow: CAGradientLayer = {
         let layer = CAGradientLayer()
         layer.type = .radial
-        layer.colors = [StylePickerView.lime.cgColor, UIColor(red: 0.45, green: 0.69, blue: 0, alpha: 1).cgColor, UIColor.black.cgColor]
+        layer.colors = [OnboardingView.lime.cgColor, UIColor(red: 0.45, green: 0.69, blue: 0, alpha: 1).cgColor, UIColor.black.cgColor]
         layer.locations = [0, 0.44, 1]
         layer.startPoint = CGPoint(x: 0.5, y: 0.36)
         layer.endPoint = CGPoint(x: 1.48, y: 0.84)
@@ -25,7 +24,7 @@ final class WaveTuningView: UIView {
     }()
     private let titleLabel: UILabel = {
         let label = UILabel()
-        label.font = UIFont(name: "VolnaRiff", size: 54) ?? .boldSystemFont(ofSize: 32)
+        label.font = UIFont(name: "VolnaRiff", size: 47) ?? .boldSystemFont(ofSize: 32)
         label.text = String(localized: "TUNING YOUR\nWAVE")
         label.textAlignment = .center
         label.textColor = .white
@@ -45,18 +44,17 @@ final class WaveTuningView: UIView {
         label.minimumScaleFactor = 0.7
         return label
     }()
-    private let song: UIButton = {
-        let button = UIButton(type: .system)
-        button.tintColor = StylePickerView.lime
-        button.setTitleColor(.white, for: .normal)
-        button.titleLabel?.font = .systemFont(ofSize: 14, weight: .medium)
-        button.titleLabel?.adjustsFontSizeToFitWidth = true
-        return button
+    private let progressBar: UIProgressView = {
+        let bar = UIProgressView(progressViewStyle: .default)
+        bar.progressTintColor = OnboardingView.lime
+        bar.trackTintColor = .darkGray
+        bar.isAccessibilityElement = false
+        return bar
     }()
     private let progressLabel: UILabel = {
         let label = UILabel()
         label.font = .monospacedDigitSystemFont(ofSize: 28, weight: .heavy)
-        label.textColor = StylePickerView.lime
+        label.textColor = OnboardingView.lime
         label.textAlignment = .center
         label.accessibilityTraits = .updatesFrequently
         return label
@@ -67,7 +65,6 @@ final class WaveTuningView: UIView {
     override init(frame: CGRect) {
         super.init(frame: frame)
         setupLayout()
-        setupActions()
         // Читаем большой JSON заранее, чтобы не задерживать появление пластинки.
         DispatchQueue.global(qos: .utility).async { [weak self] in
             let animation = LottieAnimation.named("Tuning")
@@ -88,29 +85,28 @@ final class WaveTuningView: UIView {
 
     private func setupLayout() {
         layer.addSublayer(glow)
-        let views: [UIView] = [waves, vinyl, titleLabel, stylesLabel, song, progressLabel]
+        let views: [UIView] = [waves, vinyl, titleLabel, stylesLabel, progressBar, progressLabel]
         for view in views {
             addSubview(view)
         }
         let safe = safeAreaLayoutGuide
-        progressLabel.snp.makeConstraints { make in
+        progressBar.snp.makeConstraints { make in
             make.centerX.equalToSuperview()
             make.width.equalTo(safe).multipliedBy(0.65)
-            make.bottom.equalTo(safe).inset(10)
-            make.height.equalTo(48)
+            make.bottom.equalTo(safe).inset(38)
+            make.height.equalTo(4)
         }
-        song.snp.makeConstraints { make in
-            make.leading.trailing.equalTo(safe).inset(22)
-            make.height.equalTo(44)
-            make.bottom.equalTo(progressLabel.snp.top).offset(-12)
+        progressLabel.snp.makeConstraints { make in
+            make.centerX.equalToSuperview()
+            make.bottom.equalTo(progressBar.snp.top).offset(-16)
         }
         stylesLabel.snp.makeConstraints { make in
-            make.leading.trailing.equalTo(song)
-            make.bottom.equalTo(song.snp.top).offset(-10)
+            make.leading.trailing.equalTo(safe).inset(22)
+            make.bottom.equalTo(progressLabel.snp.top).offset(-34)
         }
         titleLabel.snp.makeConstraints { make in
-            make.leading.trailing.equalTo(song)
-            make.bottom.equalTo(stylesLabel.snp.top).offset(-8)
+            make.leading.trailing.equalTo(stylesLabel)
+            make.bottom.equalTo(stylesLabel.snp.top).offset(-12)
             make.height.equalTo(safe.snp.height).multipliedBy(0.15)
         }
         vinyl.snp.makeConstraints { make in
@@ -118,7 +114,7 @@ final class WaveTuningView: UIView {
             make.width.equalTo(safe).multipliedBy(0.8).priority(750)
             make.width.lessThanOrEqualTo(safe).multipliedBy(0.8)
             make.height.equalTo(vinyl.snp.width)
-            make.top.greaterThanOrEqualTo(safe).offset(60)
+            make.top.greaterThanOrEqualTo(safe).offset(12)
             make.bottom.lessThanOrEqualTo(titleLabel.snp.top).offset(-12)
             make.centerY.equalToSuperview().multipliedBy(0.72).priority(500)
         }
@@ -129,18 +125,11 @@ final class WaveTuningView: UIView {
         }
     }
 
-    // MARK: - Действия пользователя
-
-    private func setupActions() {
-        song.addAction(UIAction { [weak self] _ in self?.onPlay?() }, for: .touchUpInside)
-    }
-
     // MARK: - Отображение данных
 
-    func display(_ genres: [Genre], track: StylePreview) {
+    func display(_ genres: [Genre]) {
         showProgress(0)
         stylesLabel.text = genres.map(\.title).joined(separator: " · ")
-        song.setTitle("   " + track.artist + " — " + track.title, for: .normal)
         vinyl.spin()
         playWaves()
         UIAccessibility.post(notification: .screenChanged, argument: titleLabel)
@@ -152,11 +141,8 @@ final class WaveTuningView: UIView {
         else { waves.play(fromProgress: 0, toProgress: 1) }
     }
 
-    func showPlayback(_ playing: Bool) {
-        song.setImage(UIImage(systemName: playing ? "pause.fill" : "play.fill"), for: .normal)
-    }
-
-    func showProgress(_ percent: Int) {
-        progressLabel.text = "\(percent)%"
+    func showProgress(_ progress: Double) {
+        progressLabel.text = "\(Int(progress * 100))%"
+        progressBar.progress = Float(progress)
     }
 }

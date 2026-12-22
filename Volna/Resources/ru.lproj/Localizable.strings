@@ -137,16 +137,8 @@
 "From doom metal to brutal death metal" = "От дум-метала до брутального дэта";
 "Skip" = "Пропустить";
 "Next" = "Далее";
-"Start listening" = "Начать слушать";
-"Mute music" = "Выключить музыку";
-"Unmute music" = "Включить музыку";
-"FROM ROCK\nTO METAL" = "ОТ РОКА\nДО МЕТАЛА";
-"Eight genres, from the first chords of Home to the blast beats of brutal death metal." = "Восемь жанров — от первых аккордов Home до бласт-битов брутального дэта.";
-"CHOOSE THE\nSTYLE" = "ВЫБЕРИ\nСТИЛЬ";
-"The speed of thrash, the weight of doom or the raw energy of hardcore?" = "Скорость трэша, тяжесть дума или напор хардкора?";
-"OF YOUR\nLIFE" = "СВОЕЙ\nЖИЗНИ";
-"Which genres do you come back to, day after day?" = "К каким жанрам ты возвращаешься снова и снова?";
-
+"What do you listen to?" = "Что слушаешь?";
+"Tune my wave" = "Настроить волну";
 "Add tracks" = "Добавить треки";
 "Add (%d)" = "Добавить (%d)";
 "All tracks are already in this playlist." = "Все треки уже в этом плейлисте.";
@@ -161,3 +153,13 @@
 "Doom" = "Дум";
 "Black" = "Блэк";
 "Your account includes all Pro features." = "В твоём аккаунте доступны все функции Pro.";
+
+"In this style" = "В этом стиле";
+"Previous genre" = "Предыдущий жанр";
+"Next genre" = "Следующий жанр";
+
+"Favorites" = "Любимые";
+
+"My downloads" = "Загрузки";
+
+"Recent listens" = "Недавно слушал";
